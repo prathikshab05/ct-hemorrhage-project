@@ -14,3 +14,10 @@ kaggle.json
 !assets/checkpoints/ct-expanded-spatial.pt
 *.pth
 *.ckpt
+!web/public/models/
+web/node_modules/
+web/dist/
+.vercel/
+.env
+.env.*
+!.env.example

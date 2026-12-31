@@ -1,0 +1,186 @@
+.ct-title-scene { font-family: "Segoe UI",system-ui,sans-serif; }
+.ct-title-splash { min-height: calc(100svh - 58px); display: flex; flex-direction: column; }
+.ct-title-rail {
+  min-height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #3a4b56;
+  color: #c0cdd4;
+  font-size: .7rem;
+  letter-spacing: .12em;
+}
+.ct-title-rail i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #84cfcb;
+  margin: 0 7px 1px 0;
+}
+.ct-title-copy { margin: clamp(22px,4.3vh,52px) 0 clamp(20px,3.4vh,34px); }
+.ct-title-copy h1 {
+  font: 400 clamp(1.85rem,5.8vw,5.3rem)/1.05 "Segoe UI",system-ui,sans-serif;
+  letter-spacing: -.04em;
+  margin: 0;
+  padding: 0;
+  color: #f0f2ec;
+}
+.ct-title-copy h1 span { color: #84cfcb; }
+.ct-title-copy p {
+  text-transform: uppercase;
+  font-size: clamp(.65rem,1.2vw,.93rem);
+  letter-spacing: .17em;
+  color: #bdcbd3;
+  margin: 9px 0 0;
+}
+.ct-title-figure { width: min(100%,930px); margin: 0 auto; }
+.ct-title-views { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.ct-title-view { border: 1px solid #40515b; border-radius: 4px; background: #1c2933; overflow: hidden; }
+.ct-title-view > span {
+  display: block;
+  padding: 8px 10px;
+  font-size: .69rem;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #d4e3e8;
+}
+.ct-title-scan {
+  aspect-ratio: 286 / 279;
+  background: #000 var(--ct-preview) no-repeat 0 0 / 300% 100%;
+}
+.ct-title-view:nth-child(2) .ct-title-scan { background-position: 50% 0; }
+.ct-title-view:nth-child(3) .ct-title-scan { background-position: 100% 0; }
+.ct-title-figure figcaption {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  color: #bbcbd3;
+  font-size: .73rem;
+}
+.ct-title-legend { display: flex; flex-wrap: wrap; gap: 5px 17px; }
+.ct-title-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ct-title-legend i { display: inline-block; width: 10px; height: 10px; }
+.ct-mask-key { background: #e8a295; }
+.ct-cavity-key { border: 2px solid #3297ff; }
+.ct-title-figure a,.ct-title-evidence a { color: #a3dedb; text-underline-offset: 3px; }
+.ct-title-actions { text-align: center; margin-top: auto; padding: clamp(23px,4vh,42px) 0 25px; }
+.ct-title-scene .ct-title-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 13px 23px;
+  border: 1px solid #91c9c4;
+  border-radius: 4px;
+  background: #8abfba;
+  color: #111f27;
+  text-decoration: none;
+  text-transform: uppercase;
+  font-size: clamp(.7rem,1.15vw,.9rem);
+  font-weight: 650;
+  user-select: none;
+  transition: background-color .18s,transform .18s;
+}
+.ct-title-scene .ct-title-enter:hover { background: #a4d1cd; transform: translateY(-2px); }
+.ct-title-scene .ct-title-enter:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.ct-title-actions p { margin: 11px 0 0; font-size: .81rem; color: #d6e0e5; }
+.ct-title-down {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 0 10px;
+  color: #a3dedb !important;
+  font-size: .85rem;
+  text-decoration: none;
+}
+.ct-title-down:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ct-title-down span { font-size: 1.1rem; }
+.ct-title-down:focus-visible { outline: 2px solid #a3dedb; outline-offset: 2px; }
+.ct-title-purpose {
+  padding: clamp(36px, 6vw, 78px) 0 clamp(32px, 5vw, 64px);
+  border-top: 1px solid #40515b;
+}
+.ct-title-purpose:focus { outline: none; }
+.ct-title-purpose h2 {
+  font-size: clamp(1.9rem, 4vw, 3.2rem);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  color: #f0f2ec;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.ct-title-purpose h3 {
+  color: #f0f2ec;
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.ct-title-purpose p { color: #c4d0d7; line-height: 1.6; margin: 0; }
+.ct-title-purpose header p { max-width: 66ch; }
+.ct-purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px clamp(24px, 5vw, 72px);
+  margin: 32px 0;
+}
+.ct-purpose-grid article { padding-top: 14px; border-top: 1px solid #40515b; }
+.ct-purpose-grid p { max-width: 58ch; font-size: .94rem; }
+.ct-purpose-grid a { color: #a3dedb; text-underline-offset: 3px; }
+.ct-purpose-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: clamp(16px, 3vw, 28px);
+  background: #1c2933;
+  border: 1px solid #40515b;
+  border-radius: 4px;
+}
+.ct-purpose-next > div { flex: 1 1 300px; }
+.ct-purpose-next p { font-size: .94rem; }
+.ct-title-evidence {
+  border-top: 1px solid #40515b;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  padding: 27px 0 34px;
+}
+.ct-title-evidence article { padding: 0 clamp(13px,2.3vw,32px); border-left: 1px solid #40515b; }
+.ct-title-evidence article:first-child { padding-left: 0; border: 0; }
+.ct-title-evidence h2 {
+  font: 600 .73rem/1.4 "Segoe UI",system-ui,sans-serif;
+  color: #8ed0cb;
+  text-transform: uppercase;
+  letter-spacing: .11em;
+  margin: 0;
+  padding: 0;
+}
+.ct-title-evidence p { margin: 7px 0 0; color: #c4d0d7; font-size: .88rem; line-height: 1.55; }
+.ct-title-evidence .ct-title-fact { color: #f1f4f4; font-size: 1.15rem; font-weight: 600; }
+@media(max-width: 650px) {
+  .ct-purpose-grid { grid-template-columns: 1fr; gap: 16px; }
+  .ct-title-views { gap: 4px; }
+  .ct-title-view > span { padding: 6px; font-size: .56rem; letter-spacing: .07em; }
+  .ct-title-evidence { grid-template-columns: 1fr; gap: 18px; }
+  .ct-title-evidence article,.ct-title-evidence article:first-child { border: 0; padding: 0; }
+  .ct-title-actions { margin-top: 0; }
+  .ct-title-splash { min-height: auto; }
+}
+@media(prefers-reduced-motion: no-preference) {
+  .ct-title-leaving .ct-title-copy { --ct-x: -56px; --ct-y: -14px; }
+  .ct-title-leaving .ct-title-figure { --ct-x: 64px; }
+  .ct-title-leaving .ct-title-actions { --ct-y: 25px; }
+  .ct-title-leaving .ct-title-splash > *,
+  .ct-title-leaving .ct-title-purpose,
+  .ct-title-leaving .ct-title-evidence { animation: ct-title-out .32s cubic-bezier(.48,0,.86,.36) both; }
+  @keyframes ct-title-out {
+    to { opacity: 0; transform: translate3d(var(--ct-x,0px),var(--ct-y,0px),0); }
+  }
+}
+@media(prefers-reduced-motion: reduce) {
+  .ct-title-scene .ct-title-enter { transition: none; }
+}

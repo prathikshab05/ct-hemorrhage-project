@@ -1,6 +1,6 @@
 # CT Slice Lab
 
-CT Slice Lab is a Streamlit research prototype for viewing head CT scans and
+CT Slice Lab is a research prototype for viewing head CT scans and
 exploring two experimental models for intracranial hemorrhage. It supports
 single-slice classification and binary hemorrhage segmentation of CT volumes.
 
@@ -14,12 +14,38 @@ single-slice classification and binary hemorrhage segmentation of CT volumes.
 | A CT volume (.nii or .nii.gz) | Opens axial, coronal, and sagittal views with adjustable CT windowing. Select **Generate experimental overlay** to run the segmentation model. |
 | An optional NIfTI reference mask | Upload it under **Model Results** for the same CT volume. The original CT, reference annotation, and prediction share a slice slider. Dice for that volume is calculated once both masks are available. |
 
-Use de-identified research files. The hosted app processes uploads on its
-server. Uploading a replacement scan clears the previous predictions. The
+Use de-identified research files. The web app in [web/](web) opens scans and
+runs both models inside your browser, so files are never sent to a server.
+The older Streamlit app processes uploads on its server. Uploading a replacement scan clears the previous predictions. The
 **Open teaching scan** panel on the Upload page shows a published example
 without requiring a file.
 
-## Run locally
+## Web app and Vercel
+
+The site in [web/](web) is static: Vite builds it and
+[ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) runs the models.
+It needs Node.js 22 or newer.
+
+```bash
+cd web
+npm ci
+npm run dev    # local site
+npm test       # checks results against the Python code
+```
+
+To deploy, import this repository at [vercel.com/new](https://vercel.com/new) and
+keep the default settings. [vercel.json](vercel.json) holds the build setup. After
+that, Vercel redeploys on every push to `main`.
+
+After changing a checkpoint, export it for the browser and refresh the test data:
+
+```bash
+pip install -r src/requirements.txt onnx
+python src/export_onnx.py
+python web/tests/make_fixtures.py
+```
+
+## Run the Streamlit app locally
 
 Use Python 3.12 for the CPU environment below. From the repository root in
 Windows PowerShell:
@@ -91,7 +117,9 @@ evaluator measures overlap against the annotations in the original voxel grid.
 
 | Source file | Role |
 | --- | --- |
-| [viewer_app.py](src/viewer_app.py) | Scan upload, viewing, and result display |
+| [web/src](web/src) | Web app: scan reading, viewing, and in-browser models |
+| [export_onnx.py](src/export_onnx.py) | Converts the checkpoints for the web app |
+| [viewer_app.py](src/viewer_app.py) | Streamlit version of the app |
 | [research_model.py](src/research_model.py) | Bundled DICOM classifier and preprocessing |
 | [train_segmentation.py](src/train_segmentation.py) | Baseline and context segmentation training |
 | [predict_segmentation.py](src/predict_segmentation.py) | Mask inference and NIfTI export |
