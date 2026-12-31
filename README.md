@@ -89,6 +89,23 @@ The context U-Net predicts the center slice from three adjacent axial
 slices. The trainer selects a mask cutoff on the validation partition. The
 evaluator measures overlap against the annotations in the original voxel grid.
 
+### Measure false alarms
+
+[CT-ICH on PhysioNet](https://physionet.org/content/ct-ich/1.3.1/) includes
+head CTs with no bleed. Request access there, sign its data use agreement, and
+unzip it under the ignored `data/` directory. The agreement does not allow
+sharing the scans, so run this locally and do not upload them to the hosted
+app or other online services. Adjust the two paths if the folders differ.
+
+```powershell
+.\.venv\Scripts\python.exe src\evaluate_false_alarms.py data\ct-ich\ct_scans data\ct-ich\hemorrhage_diagnosis_raw_ct.csv
+```
+
+The script reports the share of no-bleed scans where the model marks anything,
+and where it marks more than 0.5, 1, and 5 mL. Per-scan results go to the
+ignored `outputs/` directory. These cutoffs are for reporting; choosing one
+for use needs separate validation scans.
+
 | Source file | Role |
 | --- | --- |
 | [viewer_app.py](src/viewer_app.py) | Scan upload, viewing, and result display |
@@ -96,6 +113,7 @@ evaluator measures overlap against the annotations in the original voxel grid.
 | [train_segmentation.py](src/train_segmentation.py) | Baseline and context segmentation training |
 | [predict_segmentation.py](src/predict_segmentation.py) | Mask inference and NIfTI export |
 | [evaluate_segmentation.py](src/evaluate_segmentation.py) | Held-out segmentation metrics |
+| [evaluate_false_alarms.py](src/evaluate_false_alarms.py) | False alarm rate on scans without a bleed |
 
 The separate [RSNA training script](src/train_cnn.py) is a ResNet experiment
 and writes a different checkpoint format from the bundled spatial CNN.
