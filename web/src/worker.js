@@ -32,7 +32,6 @@ const session = (name) => once(name, async () => (
 
 const tasks = {
   async openVolume({ buffer }) {
-    prepared = null;
     const volume = await decodeNifti(buffer);
     prepared = prepareSlices(volume);
     return [volume, [volume.values.buffer]];
@@ -42,9 +41,15 @@ const tasks = {
     const mask = Uint8Array.from(volume.values, (value) => (value > 0 ? 1 : 0));
     return [{ mask, shape: volume.shape, affine: volume.affine }, [mask.buffer]];
   },
+  // Downloads the model ahead of time, so the first scan does not wait for it.
+  async warm() {
+    await Promise.all([settings(), session("segmenter")]);
+    return [null, []];
+  },
   async segment(_, onProgress) {
+    const slices = prepared;
     const { threshold } = await settings();
-    const mask = await predictMask(ort, await session("segmenter"), prepared, threshold, onProgress);
+    const mask = await predictMask(ort, await session("segmenter"), slices, threshold, onProgress);
     return [mask, [mask.buffer]];
   },
   async openSlice({ buffer }) {

@@ -1,3 +1,5 @@
+import { countMarked, countPerSlice } from "./lib/render.js";
+
 // The open scan lives only in this tab's memory. Reloading the page clears it.
 export const state = { scan: null };
 
@@ -36,18 +38,34 @@ export function run(task, payload = {}, { transfer = [], onProgress } = {}) {
 }
 
 export async function openScan(file) {
-  state.scan = null;
+  const name = file.name.toLowerCase();
+  const isVolume = name.endsWith(".nii") || name.endsWith(".nii.gz");
+  if (!isVolume && !name.endsWith(".dcm")) throw new Error("Choose a .nii, .nii.gz, or .dcm file.");
   if (file.size > 256 * 1024 ** 2) throw new Error("Each file must be at most 256 MiB.");
   const buffer = await file.arrayBuffer();
-  const options = { transfer: [buffer] };
-  const name = file.name.toLowerCase();
-  if (name.endsWith(".nii") || name.endsWith(".nii.gz")) {
-    const volume = await run("openVolume", { buffer }, options);
-    state.scan = { kind: "volume", name: file.name, ...volume, prediction: null, reference: null, view: {} };
-  } else if (name.endsWith(".dcm")) {
-    const slice = await run("openSlice", { buffer }, options);
-    state.scan = { kind: "slice", name: file.name, ...slice, scores: null, mask: null, view: {} };
-  } else {
-    throw new Error("Choose a .nii, .nii.gz, or .dcm file.");
-  }
+  const result = await run(isVolume ? "openVolume" : "openSlice", { buffer }, { transfer: [buffer] });
+  // The open scan is only replaced once the new one has been read.
+  state.scan = { kind: isVolume ? "volume" : "slice", name: file.name, view: {}, ...result };
+}
+
+// Runs the segmentation once per scan, even if the viewer is left and reopened meanwhile.
+export function segment(scan) {
+  scan.segmenting ??= run("segment", {}, {
+    onProgress: (done) => {
+      scan.progress = done;
+      scan.onProgress?.(done);
+    },
+  }).then((mask) => {
+    scan.prediction = mask;
+    scan.predictionCount = countMarked(mask);
+    scan.perSlice = countPerSlice(mask, scan.shape);
+  }).finally(() => { scan.segmenting = null; });
+  return scan.segmenting;
+}
+
+let warmed = false;
+export function warmUp() {
+  if (warmed) return;
+  warmed = true;
+  run("warm").catch(() => { warmed = false; });
 }

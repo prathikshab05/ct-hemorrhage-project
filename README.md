@@ -1,25 +1,52 @@
 # CT Slice Lab
 
-CT Slice Lab is a Streamlit research prototype for viewing head CT scans and
+CT Slice Lab is a research prototype for viewing head CT scans and
 exploring two experimental models for intracranial hemorrhage. It supports
 single-slice classification and binary hemorrhage segmentation of CT volumes.
 
-[Live app](https://ct-slice-lab.streamlit.app/) · [Methodology](https://ct-slice-lab.streamlit.app/methodology)
+[Live app](https://ct-slice-lab.vercel.app/) · [Methodology](https://ct-slice-lab.vercel.app/methodology)
 
 ## Use the app
 
 | Input | What the app does |
 | --- | --- |
 | One CT DICOM slice (.dcm) | Opens the image and runs the PyTorch classifier. The viewer reports one overall hemorrhage score and five subtype scores: epidural, subdural, subarachnoid, intraparenchymal, and intraventricular. |
-| A CT volume (.nii or .nii.gz) | Opens axial, coronal, and sagittal views with adjustable CT windowing. Select **Generate experimental overlay** to run the segmentation model. |
-| An optional NIfTI reference mask | Upload it under **Model Results** for the same CT volume. The original CT, reference annotation, and prediction share a slice slider. Dice for that volume is calculated once both masks are available. |
+| A CT volume (.nii or .nii.gz) | Opens axial, coronal, and sagittal views with adjustable CT windowing. The segmentation model runs automatically, and bars above the slice slider show where it marked possible bleeding. |
+| An optional NIfTI reference mask | Upload it under **Results** for the same CT volume. The original CT, reference annotation, and prediction share a slice slider. Dice for that volume is calculated once both masks are available. |
 
-Use de-identified research files. The hosted app processes uploads on its
-server. Uploading a replacement scan clears the previous predictions. The
-**Open teaching scan** panel on the Upload page shows a published example
-without requiring a file.
+Use de-identified research files. The live app opens scans and runs both
+models inside your browser, so files are never sent to a server. Opening
+another scan or reloading the page clears the previous predictions. The
+**Open a scan** page also has a published teaching scan to view without a file.
 
-## Run locally
+## Web app
+
+The live site is built from [web/](web) with Vite, and
+[ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) runs the models.
+To run it locally, use Node.js 22 or newer:
+
+```bash
+cd web
+npm ci
+npm run dev    # local site
+npm test       # checks results against the Python code
+```
+
+Vercel redeploys the site on every push to `main`, using the build setup in
+[vercel.json](vercel.json). For a new Vercel project, set the application
+preset to **Other**.
+
+After changing a checkpoint, export it for the browser and refresh the test data:
+
+```bash
+pip install -r src/requirements.txt onnx
+python src/export_onnx.py
+python web/tests/make_fixtures.py
+```
+
+## Run the Python app locally
+
+The original Streamlit version runs the same models in Python.
 
 Use Python 3.12 for the CPU environment below. From the repository root in
 Windows PowerShell:
@@ -32,8 +59,6 @@ py -3.12 -m venv .venv
 
 Open [localhost:8503](http://localhost:8503/). The package list includes CPU
 PyTorch and demo checkpoints are bundled under `assets/checkpoints/`.
-For Streamlit Community Cloud use branch `main`, entry point `src/viewer_app.py`,
-and Python 3.12.
 
 ## Data and models
 
@@ -108,7 +133,9 @@ for use needs separate validation scans.
 
 | Source file | Role |
 | --- | --- |
-| [viewer_app.py](src/viewer_app.py) | Scan upload, viewing, and result display |
+| [web/src](web/src) | Live web app: scan reading, viewing, and in-browser models |
+| [export_onnx.py](src/export_onnx.py) | Converts the checkpoints for the web app |
+| [viewer_app.py](src/viewer_app.py) | Original Streamlit app for local use |
 | [research_model.py](src/research_model.py) | Bundled DICOM classifier and preprocessing |
 | [train_segmentation.py](src/train_segmentation.py) | Baseline and context segmentation training |
 | [predict_segmentation.py](src/predict_segmentation.py) | Mask inference and NIfTI export |

@@ -1,37 +1,28 @@
 import { decodeMask } from "../lib/npy.js";
 import { countMarked, paint, planeInfo, section } from "../lib/render.js";
-import { run, state } from "../state.js";
-import { escape, metric, number, onSlide, rail, scoreList, segments, slider } from "../ui.js";
+import { run, segment, state } from "../state.js";
+import { BLUE, escape, number, onSlide, SALMON, scoreList, segments, slider, toggle } from "../ui.js";
 
 const PRESETS = { Brain: [40, 80], Subdural: [50, 150], Bone: [500, 2000], Custom: [40, 80] };
-
-const layout = (stage, controls) => `
-  ${rail()}
-  <h1>Scan viewer</h1>
-  <p class="note">Research use only. Not for diagnostic purposes.</p>
-  <div class="viewer">
-    <section class="card stage" aria-label="Scan">${stage}</section>
-    <section class="card controls"><h2>Viewer controls</h2>${controls}</section>
-  </div>`;
+const MAX_BARS = 90;
+const DISCLAIMER = '<p class="warn">Research use only. Not for diagnostic purposes. The model misses some bleeds and can mark areas that aren’t bleeding.</p>';
 
 const windowControls = (view) => `
-  ${segments("window", "Window preset", Object.keys(PRESETS), view.preset)}
-  <p class="note window-note"></p>
-  <div class="window-custom">
-    ${slider("level", "Window level (HU)", { min: -200, max: 1000, value: view.custom[0] })}
-    ${slider("width", "Window width (HU)", { min: 1, max: 3000, value: view.custom[1] })}
+  <div>
+    ${segments("window", "Window", Object.keys(PRESETS), view.preset)}
+    <p class="note window-note"></p>
+    <div class="window-custom">
+      ${slider("level", "Level (HU)", { min: -200, max: 1000, value: view.custom[0] })}
+      ${slider("width", "Width (HU)", { min: 1, max: 3000, value: view.custom[1] })}
+    </div>
   </div>`;
-
-const overlayControls = (label, view) => `
-  <label class="toggle"><input type="checkbox" id="overlay"${view.overlay ? " checked" : ""}> ${label}</label>
-  ${slider("opacity", "Overlay opacity", { min: 0, max: 100, value: view.opacity, unit: "%" })}`;
 
 function bindWindow(root, view, draw) {
   const update = () => {
     const [center, width] = view.preset === "Custom" ? view.custom : PRESETS[view.preset];
     Object.assign(view, { center, width });
     root.querySelector(".window-custom").hidden = view.preset !== "Custom";
-    root.querySelector(".window-note").textContent = `Width ${width} HU · Level ${center} HU`;
+    root.querySelector(".window-note").textContent = `Width ${width} HU, level ${center} HU`;
   };
   root.querySelectorAll("[name=window]").forEach((input) => input.addEventListener("change", () => {
     view.preset = input.value;
@@ -43,185 +34,269 @@ function bindWindow(root, view, draw) {
   update();
 }
 
-function bindOverlay(root, view, draw) {
-  const opacity = root.querySelector("#opacity");
-  root.querySelector("#overlay").addEventListener("change", (event) => {
-    view.overlay = event.target.checked;
-    opacity.disabled = !view.overlay;
-    draw();
-  });
-  opacity.disabled = !view.overlay;
-  onSlide(root, "opacity", (value) => { view.opacity = value; draw(); });
+// Redraws at most once per frame while a slider moves.
+function perFrame(draw) {
+  let waiting = false;
+  return () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      draw();
+    });
+  };
 }
-
-const defaults = { preset: "Brain", custom: [40, 80], overlay: true, opacity: 65 };
 
 export function viewer(root) {
   const { scan } = state;
-  scan.view = { ...structuredClone(defaults), plane: "Axial", index: {}, ...scan.view };
+  scan.view = {
+    preset: "Brain", custom: [40, 80], opacity: 65, showModel: true, showReference: true, plane: "Axial", index: {}, ...scan.view,
+  };
   if (scan.kind === "volume") volumeViewer(root, scan);
   else sliceViewer(root, scan);
 }
 
 function volumeViewer(root, scan) {
   const { view } = scan;
-  root.innerHTML = layout(`
-    <p class="note stage-title"></p>
-    <canvas role="img"></canvas>
-    <div class="stepper">
-      <button type="button" class="button" data-step="-1">Previous</button>
-      <div class="step-slider"></div>
-      <button type="button" class="button" data-step="1">Next</button>
-    </div>
-    <p class="note stage-note" role="status"></p>`, `
-    <p class="file-name">${escape(scan.name)}</p>
-    ${segments("plane", "View plane", ["Axial", "Coronal", "Sagittal"], view.plane)}
-    ${windowControls(view)}
-    <button type="button" class="button primary" id="segment">Generate experimental overlay</button>
-    <p class="status" role="status"></p>
-    <div class="prediction"></div>`);
+  root.innerHTML = `
+    <div class="viewer">
+      <section class="stage" aria-label="Scan">
+        <p class="where"><b></b> <span></span></p>
+        <div class="pic"><canvas role="img"></canvas></div>
+        <div class="scrub">
+          <div class="strip" aria-hidden="true"></div>
+          <input type="range" id="slice" min="1">
+        </div>
+        <p class="caption"><span class="strip-note"></span><span class="keys">Scroll or use the arrow keys</span></p>
+      </section>
+      <aside class="side" aria-label="Viewer controls">
+        ${segments("plane", "View", ["Axial", "Coronal", "Sagittal"], view.plane)}
+        ${windowControls(view)}
+        <div><p class="label">Overlays</p><div class="overlays"></div>
+          ${slider("opacity", "Opacity", { min: 0, max: 100, value: view.opacity, unit: "%" })}</div>
+        <div class="model" role="status"></div>
+        <a class="button light" href="/results">Compare with a reference</a>
+        ${DISCLAIMER}
+      </aside>
+    </div>`;
   const canvas = root.querySelector("canvas");
-  const button = root.querySelector("#segment");
-  const status = root.querySelector(".status");
-  let setSlider;
+  const strip = root.querySelector(".strip");
+  const range = root.querySelector("#slice");
+  const model = root.querySelector(".model");
+  const info = () => planeInfo(view.plane, scan);
 
-  const draw = () => {
-    const { count, ratio } = planeInfo(view.plane, scan);
+  const draw = perFrame(() => {
+    const { count, ratio } = info();
     const index = view.index[view.plane];
-    const cut = section(scan.values, scan.shape, view.plane, index);
-    const marks = scan.prediction && section(scan.prediction, scan.shape, view.plane, index).values;
-    const shown = marks && view.overlay;
-    paint(canvas, cut, { ...view, opacity: view.opacity / 100, mask: shown ? marks : null, ratio });
+    const cut = (data) => section(data, scan.shape, view.plane, index);
+    const layers = [];
+    if (scan.prediction && view.showModel) layers.push({ mask: cut(scan.prediction).values, color: SALMON });
+    if (scan.reference && view.showReference) layers.push({ mask: cut(scan.reference).values, color: BLUE, filled: false });
+    paint(canvas, cut(scan.values), { ...view, opacity: view.opacity / 100, layers, ratio });
     canvas.setAttribute("aria-label", `${view.plane} slice ${index + 1} of ${count}`);
-    root.querySelector("[data-step='-1']").disabled = index === 0;
-    root.querySelector("[data-step='1']").disabled = index === count - 1;
-    root.querySelector(".stage-note").textContent = shown ? "Cyan shows the model output." : "";
-    if (marks) {
-      root.querySelector(".prediction-metrics").innerHTML = metric("Model-marked pixels · selected slice", number(countMarked(marks)))
-        + metric("Model-marked voxels · full volume", number(scan.predictionCount));
-    }
-  };
-  const move = (index) => {
-    const { count } = planeInfo(view.plane, scan);
-    view.index[view.plane] = Math.min(count - 1, Math.max(0, index));
+    root.querySelector(".where b").textContent = view.plane;
+    root.querySelector(".where span").textContent = `slice ${index + 1} of ${count}`;
+    const here = root.querySelector(".here");
+    if (here) here.textContent = `${number(scan.perSlice[view.plane][index])} pixels on this slice`;
+    strip.querySelector(".now")?.classList.remove("now");
+    strip.children[Math.floor((index * strip.children.length) / count)]?.classList.add("now");
+  });
+
+  const setSlider = onSlide(root, "slice", (value) => {
+    view.index[view.plane] = value - 1;
+    view.touched = true;
+    draw();
+  });
+  const moveTo = (index) => {
+    view.index[view.plane] = Math.min(info().count - 1, Math.max(0, index));
+    view.touched = true;
     setSlider(view.index[view.plane] + 1);
     draw();
   };
+
+  // One bar per slice. Tall stacks are grouped so the bars stay readable.
+  const drawStrip = () => {
+    const { count } = info();
+    const totals = scan.perSlice?.[view.plane];
+    const bars = Math.min(count, MAX_BARS);
+    const heights = new Array(bars).fill(0);
+    totals?.forEach((total, i) => {
+      const bar = Math.floor((i * bars) / count);
+      heights[bar] = Math.max(heights[bar], total);
+    });
+    const peak = Math.max(1, ...heights);
+    strip.innerHTML = heights.map((total) => `<i${total ? ` class="marked" style="--height:${total / peak}"` : ""}></i>`).join("");
+    root.querySelector(".strip-note").textContent = scan.predictionCount ? "Taller bars mean more marked by the model" : "";
+  };
   const choosePlane = () => {
-    const { count } = planeInfo(view.plane, scan);
-    view.index[view.plane] ??= Math.floor(count / 2);
-    root.querySelector(".stage-title").textContent = `${view.plane} view · ${count} slices`;
-    root.querySelector(".step-slider").innerHTML = slider("slice", `${view.plane} slice`, { min: 1, max: count, value: view.index[view.plane] + 1 });
-    setSlider = onSlide(root, "slice", (value) => { view.index[view.plane] = value - 1; draw(); });
+    const { count } = info();
+    view.index[view.plane] ??= busiest() ?? Math.floor(count / 2);
+    range.max = count;
+    range.setAttribute("aria-label", `${view.plane} slice`);
+    setSlider(view.index[view.plane] + 1);
+    drawStrip();
     draw();
   };
-  const showPrediction = () => {
-    if (!scan.prediction) return;
-    root.querySelector(".prediction").innerHTML = `<div class="prediction-metrics"></div>${overlayControls("Model overlay", view)}
-      ${scan.predictionCount ? "" : '<p class="note">The model produced an empty mask.</p>'}`;
-    bindOverlay(root, view, draw);
+  const busiest = () => {
+    if (!scan.predictionCount) return null;
+    const totals = scan.perSlice[view.plane];
+    return totals.indexOf(Math.max(...totals));
+  };
+  const drawOverlays = () => {
+    root.querySelector(".overlays").innerHTML = toggle("show-model", "Model outline", "", { checked: view.showModel, disabled: !scan.prediction })
+      + toggle("show-reference", "Reference mask", "outline", { checked: scan.reference && view.showReference, disabled: !scan.reference });
+    root.querySelector("#show-model").addEventListener("change", (event) => { view.showModel = event.target.checked; draw(); });
+    root.querySelector("#show-reference").addEventListener("change", (event) => { view.showReference = event.target.checked; draw(); });
+  };
+  const showModel = () => {
+    model.innerHTML = `<p class="label">Marked by the model</p><p class="figure">${number(scan.predictionCount)} voxels</p>
+      <p class="note here"></p>${scan.predictionCount ? "" : '<p class="note">The model marked nothing. That does not rule out a bleed.</p>'}`;
+  };
+
+  // The model starts by itself, then the view moves to the slice it marked most.
+  const runModel = async () => {
+    model.innerHTML = '<p class="label">Looking for bleeding…</p><div class="track"><div style="width:0"></div></div>';
+    const fill = model.querySelector(".track div");
+    scan.onProgress = (done) => { fill.style.width = `${done * 100}%`; };
+    if (scan.progress) scan.onProgress(scan.progress);
+    try {
+      await segment(scan);
+    } catch (error) {
+      if (!root.isConnected) return;
+      model.innerHTML = `<p class="problem">The model could not run. ${escape(error.message)}</p><button type="button" class="button light">Try again</button>`;
+      model.querySelector("button").addEventListener("click", runModel);
+      return;
+    }
+    if (!root.isConnected) return;
+    if (!view.touched && busiest() !== null) {
+      view.index = { [view.plane]: busiest() };
+    }
+    showModel();
+    drawOverlays();
+    choosePlane();
   };
 
   root.querySelectorAll("[name=plane]").forEach((input) => input.addEventListener("change", () => {
     view.plane = input.value;
     choosePlane();
   }));
-  root.querySelectorAll("[data-step]").forEach((step) => step.addEventListener("click", () => {
-    move(view.index[view.plane] + Number(step.dataset.step));
-  }));
-  canvas.addEventListener("wheel", (event) => {
+  onSlide(root, "opacity", (value) => { view.opacity = value; draw(); });
+
+  const scrub = (event) => {
+    const { left, width } = strip.getBoundingClientRect();
+    moveTo(Math.floor(((event.clientX - left) / width) * info().count));
+  };
+  strip.addEventListener("pointerdown", (event) => {
+    strip.setPointerCapture(event.pointerId);
+    scrub(event);
+  });
+  strip.addEventListener("pointermove", (event) => { if (event.buttons) scrub(event); });
+
+  let rolled = 0;
+  root.querySelector(".pic").addEventListener("wheel", (event) => {
     if (event.ctrlKey || !event.deltaY) return;
     event.preventDefault();
-    move(view.index[view.plane] + Math.sign(event.deltaY));
+    // Mouse wheels move a slice per notch; trackpads add up small steps first.
+    rolled += event.deltaMode ? event.deltaY * 40 : event.deltaY;
+    const steps = Math.trunc(rolled / 40);
+    if (!steps) return;
+    rolled = 0;
+    moveTo(view.index[view.plane] + Math.sign(steps));
   }, { passive: false });
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    status.className = "status";
-    status.textContent = "Loading the model…";
-    try {
-      const mask = await run("segment", {}, {
-        onProgress: (done) => { status.textContent = `Running segmentation on axial slices · ${Math.round(done * 100)}%`; },
-      });
-      scan.prediction = mask;
-      scan.predictionCount = countMarked(mask);
-      status.textContent = "";
-      showPrediction();
-      draw();
-    } catch (error) {
-      status.className = "status error";
-      status.textContent = `Unable to generate an overlay. ${error.message}`;
+  const onKey = (event) => {
+    if (!root.isConnected) {
+      document.removeEventListener("keydown", onKey);
+      return;
     }
-    button.disabled = false;
-  });
+    const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
+    if (!step || event.target.matches("input") || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    moveTo(view.index[view.plane] + step);
+  };
+  document.addEventListener("keydown", onKey);
+
   bindWindow(root, view, draw);
-  showPrediction();
+  drawOverlays();
   choosePlane();
+  if (scan.prediction) showModel();
+  else runModel();
 }
 
 function sliceViewer(root, scan) {
   const { view } = scan;
-  root.innerHTML = layout(`
-    <p class="note">Single DICOM slice · ${escape(scan.name)}</p>
-    <canvas role="img" aria-label="CT slice"></canvas>
-    <button type="button" class="button" id="export">Export slice PNG</button>
-    <p class="note stage-note" role="status"></p>`, `
-    ${windowControls(view)}
-    <details><summary>Add a reference mask</summary>
-      <label class="field-file">Aligned binary mask (.npy)<input type="file" id="mask" accept=".npy"></label>
-      <p class="status mask-status" role="status"></p>
-    </details>
-    <div class="mask-controls"></div>
-    <hr>
-    <h2>Research classifier</h2>
-    <p class="note">Uncalibrated scores for this slice.</p>
-    <div class="scores" role="status"></div>`);
+  root.innerHTML = `
+    <div class="viewer">
+      <section class="stage" aria-label="Scan">
+        <p class="where"><b>Single slice</b></p>
+        <div class="pic"><canvas role="img" aria-label="CT slice"></canvas></div>
+        <p class="caption"><button type="button" class="button plain" id="export">Save as PNG</button><span class="mask-note"></span></p>
+      </section>
+      <aside class="side" aria-label="Viewer controls">
+        <div class="classifier" role="status"></div>
+        ${windowControls(view)}
+        <div>
+          <label class="mask-file"><span class="label">Reference mask (.npy)</span><input type="file" id="mask" accept=".npy"></label>
+          <p class="problem mask-problem" role="status"></p>
+          <div class="overlays"></div>
+          ${slider("opacity", "Opacity", { min: 0, max: 100, value: view.opacity, unit: "%" })}
+        </div>
+        <p class="warn">Research use only. Not for diagnostic purposes. The scores are uncalibrated, so they are not probabilities.</p>
+      </aside>
+    </div>`;
   const canvas = root.querySelector("canvas");
-  const scores = root.querySelector(".scores");
-  const draw = () => {
-    const shown = scan.mask && view.overlay;
-    paint(canvas, scan, { ...view, inverted: scan.inverted, opacity: view.opacity / 100, mask: shown ? scan.mask : null });
-    root.querySelector(".stage-note").textContent = shown
-      ? `Cyan shows the supplied mask · ${number(countMarked(scan.mask))} marked pixels.` : "";
+  const classifier = root.querySelector(".classifier");
+  const drawNow = () => {
+    const shown = scan.mask && view.showReference;
+    paint(canvas, scan, {
+      ...view, inverted: scan.inverted, opacity: view.opacity / 100, layers: shown ? [{ mask: scan.mask, color: BLUE }] : [],
+    });
+    root.querySelector(".mask-note").textContent = shown ? `${number(countMarked(scan.mask))} pixels in the reference mask` : "";
   };
+  const draw = perFrame(drawNow);
   const showMask = () => {
-    root.querySelector(".mask-controls").innerHTML = scan.mask ? overlayControls("Reference mask", view) : "";
-    if (scan.mask) bindOverlay(root, view, draw);
+    const box = root.querySelector(".overlays");
+    box.innerHTML = scan.mask ? toggle("show-reference", "Reference mask", "outline", { checked: view.showReference }) : "";
+    box.querySelector("input")?.addEventListener("change", (event) => { view.showReference = event.target.checked; draw(); });
+    root.querySelector("#opacity").disabled = !scan.mask;
     draw();
   };
   root.querySelector("#mask").addEventListener("change", async (event) => {
-    const status = root.querySelector(".mask-status");
+    const problem = root.querySelector(".mask-problem");
     scan.mask = null;
-    status.textContent = "";
+    problem.textContent = "";
     try {
       if (event.target.files[0]) scan.mask = decodeMask(await event.target.files[0].arrayBuffer(), scan.rows, scan.cols);
     } catch (error) {
-      status.className = "status mask-status error";
-      status.textContent = `Overlay unavailable. ${error.message}`;
+      problem.textContent = `Unable to use this mask. ${error.message}`;
     }
     showMask();
   });
-  root.querySelector("#export").addEventListener("click", () => canvas.toBlob((blob) => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "ct-slice.png";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }));
+  root.querySelector("#export").addEventListener("click", () => {
+    drawNow();
+    canvas.toBlob((blob) => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "ct-slice.png";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  });
+  onSlide(root, "opacity", (value) => { view.opacity = value; draw(); });
 
   const classify = async () => {
-    scores.innerHTML = '<p class="note">Running the research classifier…</p>';
+    classifier.innerHTML = '<p class="label">Scoring this slice…</p>';
     try {
       const { values, rows, cols } = scan;
       scan.scores = await run("classify", { slice: { values, rows, cols } });
-      scores.innerHTML = scoreList(scan.scores);
+      classifier.innerHTML = scoreList(scan.scores);
     } catch (error) {
-      scores.innerHTML = `<p class="status error">Classifier unavailable. ${escape(error.message)}</p>
-        <button type="button" class="button">Retry research classifier</button>`;
-      scores.querySelector("button").addEventListener("click", classify);
+      classifier.innerHTML = `<p class="problem">The classifier could not run. ${escape(error.message)}</p>
+        <button type="button" class="button light">Try again</button>`;
+      classifier.querySelector("button").addEventListener("click", classify);
     }
   };
   bindWindow(root, view, draw);
   showMask();
-  if (scan.scores) scores.innerHTML = scoreList(scan.scores);
+  if (scan.scores) classifier.innerHTML = scoreList(scan.scores);
   else classify();
 }

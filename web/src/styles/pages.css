@@ -1,0 +1,18 @@
+.open { display: grid; gap: 32px; max-width: 1000px; padding-block: clamp(24px, 5vw, 64px); }
+.dropzone { position: relative; display: grid; place-content: center; justify-items: center; gap: 14px; min-height: 260px; border-radius: 12px; background: #fff; color: var(--muted); cursor: pointer; }
+.dropzone:hover .button { background: #343a3d; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 48px; }
+.kinds h2 { font-size: 1.3rem; letter-spacing: -.015em; }
+.kinds p { margin-top: 6px; color: var(--muted); }
+summary { width: fit-content; padding: 8px 0; font-weight: 600; cursor: pointer; }
+details .film { margin-top: 12px; border-radius: 12px; overflow: hidden; }
+details .film > * { padding-inline: 24px; }
+
+.method { padding-block: clamp(24px, 4vw, 56px) 56px; }
+.method .split { padding-block: 44px; }
+.method h1 { margin-bottom: 24px; }
+.method .split p + p, .method .benchmarks + p { margin-top: 16px; }
+.method .split > div { max-width: 68ch; }
+.method .benchmarks { max-width: none; }
+.method ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.method li { padding: 4px 0; }

@@ -1,48 +1,24 @@
-.ct-anatomy-explorer { display: grid; grid-template-columns: minmax(0,2.6fr) minmax(0,1fr); gap: 16px; align-items: start; }
-.ct-anatomy-detail {
-  padding: 20px;
-  background: #1d2b35; border: 1px solid #48606d; border-radius: 8px;
-}
-.ct-anatomy-detail h2 { color: #a9e3df; font-size: 1.35rem; }
-.ct-anatomy-location { color: #b9d0d6; }
-.ct-anatomy-figure {
-  margin: 0; border: 1px solid #48606d; border-radius: 8px;
-  overflow: hidden; background: #10222b;
-}
-.ct-anatomy-image { position: relative; isolation: isolate; }
-.ct-anatomy-image img { display: block; width: 100%; }
-.ct-anatomy-image::after {
-  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg,#8dcbd315 0 1px,transparent 1px 48px),
-              repeating-linear-gradient(90deg,#8dcbd315 0 1px,transparent 1px 48px);
-}
-.ct-anatomy-pin {
-  position: absolute; z-index: 1; width: 9px; height: 9px; transform: translate(-50%,-50%);
-  border: 1px solid #b7eef1; border-radius: 50%; background: #122935;
-}
-.ct-anatomy-pin span {
-  position: absolute; left: 50%; top: 13px; transform: translateX(-50%);
-  white-space: nowrap; padding: 3px 6px; border-radius: 3px;
-  background: #0a1b25ee; border: 1px solid #42616e;
-  color: #d5edf0; font-size: clamp(.6rem,1.3vw,.83rem);
-}
-.ct-anatomy-pin.is-selected {
-  background: #b8ffff; box-shadow: 0 0 0 6px #86e7eb47, 0 0 20px #86e7eb;
-}
-.ct-anatomy-pin.is-selected span { border-color: #a9e3df; color: #fff; }
-.ct-anatomy-figure figcaption { padding: 10px 14px; color: #b9d0d6; font-size: .8rem; }
-.ct-anatomy-glossary {
-  display: grid; grid-template-columns: minmax(9rem,1fr) 3fr; gap: 10px 22px;
-  margin: 0; padding: 16px; background: #1d2b35; border: 1px solid #48606d; border-radius: 8px;
-}
-.ct-anatomy-glossary dt { font-weight: 600; color: #a9e3df; }
-.ct-anatomy-glossary dd { margin: 0; color: #e2edf0; }
-@media (max-width: 720px) {
-  .ct-anatomy-explorer { grid-template-columns: 1fr; }
-  .ct-anatomy-glossary { display: block; }
-  .ct-anatomy-glossary dd { margin: 3px 0 12px; }
-}
+[data-page="anatomy"] h1 { padding-block: clamp(24px, 4vw, 56px) 40px; }
+.brain { background: #000; color: #eef1f1; --muted: #9da6a9; }
+.brain > .wrap { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 32px clamp(24px, 4vw, 64px); align-items: center; padding-block: 28px; }
+.brain-image { position: relative; }
+.brain-image img { width: 100%; }
+.brain figcaption { padding-top: 10px; color: var(--muted); font-size: .88rem; }
+.brain section p { margin-top: 10px; }
+.pin { position: absolute; width: 14px; height: 14px; padding: 0; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: #000; cursor: pointer; }
+.pin::before { content: ""; position: absolute; inset: -14px; }
+.pin span { position: absolute; top: 15px; left: 50%; padding: 3px 8px; transform: translateX(-50%); border-radius: 5px; background: #101315e6; color: #eef1f1; font: 500 clamp(.65rem, 1.2vw, .9rem)/1.4 inherit; font-family: inherit; white-space: nowrap; }
+.pin[aria-pressed="true"] { background: #fff; }
+.pin[aria-pressed="true"] span { background: #fff; color: #16191b; }
+.glossary { padding-block: clamp(24px, 4vw, 56px) 56px; }
+.glossary .split { padding-block: 44px; }
+.glossary h2 { font-size: 1.7rem; }
+.glossary dl > div { display: grid; grid-template-columns: minmax(130px, 210px) 1fr; gap: 4px 24px; padding: 9px 0; }
+.glossary dt { font-weight: 600; }
+.glossary dd { color: var(--muted); }
+.glossary dl + p { margin-top: 12px; }
 
-.ct-anatomy-pin { padding: 0; cursor: pointer; }
-.ct-anatomy-pin::before { content: ""; position: absolute; inset: -8px; }
-.ct-anatomy-pin:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (max-width: 800px) {
+  .brain > .wrap { grid-template-columns: minmax(0, 1fr); }
+  .glossary dl > div { grid-template-columns: 1fr; }
+}

@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CT Slice Lab</title>
     <meta name="description" content="A research prototype for viewing head CT scans and exploring experimental hemorrhage models. Not for diagnostic purposes.">
-    <meta name="theme-color" content="#141e27">
+    <meta name="theme-color" content="#f1f3f2">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   </head>
   <body>
-    <nav class="site-nav" aria-label="Main"></nav>
+    <header class="top"></header>
     <main id="page" tabindex="-1"></main>
+    <div class="toast" role="status" hidden></div>
+    <div class="drop-hint" hidden><p>Drop the scan to open it</p></div>
     <noscript>CT Slice Lab needs JavaScript to open scans and run its models.</noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
