@@ -1,0 +1,11 @@
+{
+  "labels": [
+    "any",
+    "epidural",
+    "intraparenchymal",
+    "intraventricular",
+    "subarachnoid",
+    "subdural"
+  ],
+  "threshold": 0.8
+}
