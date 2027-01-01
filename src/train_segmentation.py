@@ -32,7 +32,7 @@ class Segmenter(nn.Module):
 class ContextUNet(nn.Module):
     """Compact encoder-decoder for the center slice of a three-slice stack."""
 
-    def __init__(self, input_channels):
+    def __init__(self, input_channels, width=8):
         super().__init__()
 
         def block(inputs, outputs):
@@ -43,10 +43,14 @@ class ContextUNet(nn.Module):
                 nn.BatchNorm2d(outputs), nn.ReLU(inplace=True),
             )
 
-        self.down = nn.ModuleList([block(input_channels, 8), block(8, 16), block(16, 32)])
-        self.bridge = block(32, 48)
-        self.up = nn.ModuleList([block(80, 32), block(48, 16), block(24, 8)])
-        self.head = nn.Conv2d(8, 1, 1)
+        self.down = nn.ModuleList([
+            block(input_channels, width), block(width, 2 * width), block(2 * width, 4 * width),
+        ])
+        self.bridge = block(4 * width, 6 * width)
+        self.up = nn.ModuleList([
+            block(10 * width, 4 * width), block(6 * width, 2 * width), block(3 * width, width),
+        ])
+        self.head = nn.Conv2d(width, 1, 1)
 
     def forward(self, x):
         skips = []
@@ -64,12 +68,12 @@ class ContextUNet(nn.Module):
 SEGMENTERS = {"baseline": Segmenter, "context-unet": ContextUNet}
 
 
-def prepare_slices(values, input_channels=1):
+def prepare_slices(values, input_channels=1, size=128):
     if values.ndim != 3 or not np.isfinite(values).all():
         raise ValueError("Expected a 3D CT volume with finite intensities.")
     images = torch.from_numpy(np.clip((values.astype(np.float32) + 20) / 120, 0, 1)
                               .transpose(2, 1, 0).copy())[:, None]
-    images = nn.functional.interpolate(images, (128, 128), mode="bilinear", align_corners=False)
+    images = nn.functional.interpolate(images, (size, size), mode="bilinear", align_corners=False)
     if input_channels == 3:
         previous = torch.cat((images[:1], images[:-1]), dim=0)
         following = torch.cat((images[1:], images[-1:]), dim=0)

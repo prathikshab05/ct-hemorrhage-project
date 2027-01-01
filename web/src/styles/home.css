@@ -4,7 +4,7 @@
 .down { padding: 8px 0; font-weight: 600; text-decoration: none; }
 .down:hover { text-decoration: underline; }
 
-.film { background: #000; color: #c9cfd1; }
+.film { background: #000; color: #d3cac2; }
 .film > * { max-width: 1440px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 72px); }
 .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 28px; }
 .views p { padding-top: 10px; color: #fff; font-size: .94rem; }
@@ -20,8 +20,10 @@
 .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 44px 56px; }
 .reasons p { margin-top: 10px; color: var(--muted); }
 .reasons a { white-space: nowrap; }
-.white { background: #fff; }
-.white .split { padding-block: clamp(48px, 6vw, 88px); }
+.white { background: #fffaf5; }
+.peach { background: var(--peach); --track: #f0c9b0; --muted: #66503f; --line: #eec4a9; }
+.peach .track > div:not(.current) { background: #d89f7f; }
+:is(.white, .peach) .split { padding-block: clamp(48px, 6vw, 88px); }
 .benchmarks h3 { margin: 0 0 10px; font-size: 1.06rem; }
 .benchmarks h3 ~ h3 { margin-top: 30px; }
 .bar { display: grid; grid-template-columns: minmax(90px, 190px) 1fr 64px; gap: 20px; align-items: center; min-height: 36px; }

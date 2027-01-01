@@ -1,4 +1,5 @@
 import preview from "../../../assets/ct-seg-cq500-preview.webp";
+import { FALSE_ALARMS } from "../evaluation.js";
 import { benchmarks, button, film } from "../ui.js";
 
 export function home(root) {
@@ -28,10 +29,11 @@ export function home(root) {
           <p>Outlines across slices can help estimate a bleed’s volume and track changes between scans. <a href="https://doi.org/10.1161/STR.0000000000000407">AHA/ASA guideline</a></p></article>
       </div>
     </section>
-    <section class="white"><div class="wrap split">
+    <section class="peach"><div class="wrap split">
       <header>
         <h2>How well it does so far</h2>
-        <p class="lead">Dice measures how much the model’s outline overlaps the reference, from 0 to 1. Every test scan had a bleed, so false alarms aren’t measured here.</p>
+        <p class="lead">Dice measures how much the model’s outline overlaps the reference, from 0 to 1.</p>
+        <p class="lead">On ${FALSE_ALARMS.total} scans without a bleed, it still marked something on ${FALSE_ALARMS.marked[0].count}.</p>
         <p><a href="/methodology">How it was trained and tested</a></p>
       </header>
       ${benchmarks()}

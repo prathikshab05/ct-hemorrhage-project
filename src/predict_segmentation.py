@@ -17,20 +17,22 @@ def predict_mask(scan, checkpoint):
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     threshold = float(saved["threshold"])
     input_channels = saved.get("input_channels", 1)
-    if saved["input_size"] != 128 or input_channels not in (1, 3) or not 0 < threshold < 1:
+    size = saved["input_size"]
+    if size not in (128, 192) or input_channels not in (1, 3) or not 0 < threshold < 1:
         raise ValueError("Unsupported segmentation checkpoint settings.")
     architecture = saved.get("architecture", "baseline")
     if architecture not in SEGMENTERS:
         raise ValueError("Unsupported segmentation architecture.")
     memory_format = torch.channels_last if architecture == "context-unet" else torch.contiguous_format
-    model = SEGMENTERS[architecture](input_channels).to(memory_format=memory_format)
+    options = {"width": saved.get("width", 8)} if architecture == "context-unet" else {}
+    model = SEGMENTERS[architecture](input_channels, **options).to(memory_format=memory_format)
     model.load_state_dict(saved["weights"])
     model.eval()
     canonical = nib.as_closest_canonical(scan)
     if nib.aff2axcodes(canonical.affine) != ("R", "A", "S"):
         raise ValueError("Expected an orientable axial volume.")
     values = canonical.get_fdata(dtype=np.float32)
-    slices = prepare_slices(values, input_channels)
+    slices = prepare_slices(values, input_channels, size)
     frames = []
     for batch in slices.split(8):
         scores = nn.functional.interpolate(

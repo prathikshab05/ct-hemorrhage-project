@@ -18,8 +18,8 @@ const pages = {
   "/upload": { label: "Open a scan", title: "Open a scan", render: upload },
   "/viewer": { label: "Viewer", title: "Scan viewer", render: viewer, needsScan: true },
   "/results": { label: "Results", title: "Model results", render: results, needsScan: true },
-  "/anatomy": { label: "Anatomy", title: "Interactive anatomy", render: anatomy },
-  "/methodology": { label: "Methodology", title: "Methodology", render: methodology },
+  "/anatomy": { label: "Anatomy", title: "Explore the brain", render: anatomy },
+  "/methodology": { label: "How it works", title: "How the model works", render: methodology },
 };
 const moved = { "/workspace": "/upload", "/analysis": "/viewer" };
 const root = document.querySelector("#page");
@@ -58,7 +58,7 @@ function draw(path, focus) {
 function drawHeader(path) {
   const link = (to) => `<a href="${to}"${to === path ? ' aria-current="page"' : ""}>${pages[to].label}</a>`;
   const onScan = pages[path].needsScan;
-  const shown = onScan ? ["/viewer", "/results", "/anatomy"]
+  const shown = onScan ? ["/viewer", "/results", "/anatomy", "/methodology"]
     : ["/upload", ...(state.scan ? ["/viewer", "/results"] : []), "/anatomy", "/methodology"];
   header.innerHTML = `
     <a class="logo" href="/">CT Slice Lab</a>

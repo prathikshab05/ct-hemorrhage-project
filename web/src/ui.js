@@ -1,3 +1,5 @@
+import { OVERLAP } from "./evaluation.js";
+
 export const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const number = (value) => value.toLocaleString("en-US");
 export const SALMON = [226, 122, 104];
@@ -62,10 +64,7 @@ const bar = (label, value, current) => `
 
 export const benchmarks = () => `
   <div class="benchmarks">
-    <h3>Original 8 test scans</h3>
-    ${bar("Previous model", 0.354)}${bar("Current model", 0.495, true)}
-    <h3>12 additional test scans</h3>
-    ${bar("Previous model", 0.267)}${bar("Current model", 0.351, true)}
+    ${OVERLAP.map(({ title, scores }) => `<h3>${title}</h3>${scores.map(([label, value], i) => bar(label, value, i === scores.length - 1)).join("")}`).join("")}
   </div>`;
 
 export const scoreList = (scores) => `

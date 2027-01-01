@@ -93,8 +93,23 @@ was selected on validation data before evaluating either holdout.
 
 Both holdouts contain hemorrhage-positive BHSD volumes. They are separate
 by archive identifier, but patient identity could not be independently
-verified. These results do not establish specificity on bleed-negative scans
-or performance across hospitals. The app is for research and education only.
+verified.
+
+### CT-ICH: false alarms and a second hospital
+
+The deployed model was also run on the 75 CT-ICH scans, which come from a
+different hospital and were not used in its training.
+
+| Scans without a bleed (39) | Scans | Share (95% interval) |
+| --- | ---: | ---: |
+| Anything marked | 34 | 87% (73% to 94%) |
+| More than 0.5 mL marked | 22 | 56% (41% to 71%) |
+| More than 1 mL marked | 18 | 46% (32% to 61%) |
+| More than 5 mL marked | 11 | 28% (17% to 44%) |
+
+On the 36 scans with a bleed, mean Dice was 0.252, with 32.9% voxel precision
+and 26.8% voxel recall. These scans are from people with head injuries, so the
+rates may differ in other groups. The app is for research and education only.
 
 ## Train and evaluate a model
 
@@ -131,6 +146,20 @@ and where it marks more than 0.5, 1, and 5 mL. Per-scan results go to the
 ignored `outputs/` directory. These cutoffs are for reporting; choosing one
 for use needs separate validation scans.
 
+### Retrain with no-bleed scans
+
+These two commands download the remaining BHSD volumes, set the splits, and
+train a larger U-Net on BHSD plus CT-ICH scans with and without a bleed:
+
+```powershell
+.\.venv\Scripts\python.exe src\prepare_training_data.py
+.\.venv\Scripts\python.exe src\train_expanded.py
+```
+
+The 20 BHSD test volumes and half of the CT-ICH scans stay out of training and
+cutoff selection. Progress is saved after every epoch, so running the second
+command again continues an interrupted run.
+
 | Source file | Role |
 | --- | --- |
 | [web/src](web/src) | Live web app: scan reading, viewing, and in-browser models |
@@ -138,6 +167,8 @@ for use needs separate validation scans.
 | [viewer_app.py](src/viewer_app.py) | Original Streamlit app for local use |
 | [research_model.py](src/research_model.py) | Bundled DICOM classifier and preprocessing |
 | [train_segmentation.py](src/train_segmentation.py) | Baseline and context segmentation training |
+| [prepare_training_data.py](src/prepare_training_data.py) | Downloads and splits for the larger training run |
+| [train_expanded.py](src/train_expanded.py) | Training with no-bleed scans |
 | [predict_segmentation.py](src/predict_segmentation.py) | Mask inference and NIfTI export |
 | [evaluate_segmentation.py](src/evaluate_segmentation.py) | Held-out segmentation metrics |
 | [evaluate_false_alarms.py](src/evaluate_false_alarms.py) | False alarm rate on scans without a bleed |
